@@ -1,0 +1,339 @@
+{
+  "entities": {
+    "CampusEvent": {
+      "title": "CampusEvent",
+      "description": "An MVGR On Campus developer event, workshop, study jam, or hackathon.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 3, "maxLength": 120 },
+        "slug": { "type": "string", "minLength": 3, "maxLength": 120, "pattern": "^[a-z0-9-]+$" },
+        "summary": { "type": "string", "minLength": 10, "maxLength": 280 },
+        "description": { "type": "string", "minLength": 10, "maxLength": 4000 },
+        "eventType": {
+          "type": "string",
+          "enum": ["Workshop", "Study Jam", "Hackathon", "Tech Talk", "Info Session"]
+        },
+        "track": {
+          "type": "string",
+          "enum": ["Cloud & DevOps", "AI & ML", "Android & Kotlin", "Web & Firebase", "Community"]
+        },
+        "format": { "type": "string", "enum": ["In-Person", "Hybrid", "Virtual"] },
+        "venue": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "startDate": { "type": "string", "minLength": 10, "maxLength": 40 },
+        "endDate": { "type": "string", "minLength": 10, "maxLength": 40 },
+        "capacity": { "type": "number" },
+        "rsvpCount": { "type": "number" },
+        "status": { "type": "string", "enum": ["upcoming", "ongoing", "past", "cancelled"] },
+        "imageKey": { "type": "string", "minLength": 2, "maxLength": 300 },
+        "speakerName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "speakerRole": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "agenda": { "type": "array" },
+        "authorId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "title",
+        "slug",
+        "summary",
+        "description",
+        "eventType",
+        "track",
+        "format",
+        "venue",
+        "startDate",
+        "endDate",
+        "capacity",
+        "rsvpCount",
+        "status",
+        "imageKey",
+        "speakerName",
+        "speakerRole",
+        "agenda",
+        "authorId",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "EventRsvp": {
+      "title": "EventRsvp",
+      "description": "A student's confirmed RSVP registration for a specific campus event.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "eventId": { "type": "string", "minLength": 3, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "department": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "yearOfStudy": {
+          "type": "string",
+          "enum": ["1st Year", "2nd Year", "3rd Year", "4th Year", "Faculty / Alumni"]
+        },
+        "status": { "type": "string", "enum": ["confirmed"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "eventId", "displayName", "department", "yearOfStudy", "status", "createdAt"]
+    },
+    "EventWaitlistEntry": {
+      "title": "EventWaitlistEntry",
+      "description": "A student's waitlist entry when a campus event has reached capacity.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "eventId": { "type": "string", "minLength": 3, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "department": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "yearOfStudy": {
+          "type": "string",
+          "enum": ["1st Year", "2nd Year", "3rd Year", "4th Year", "Faculty / Alumni"]
+        },
+        "status": { "type": "string", "enum": ["waiting"] },
+        "joinedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "eventId", "displayName", "department", "yearOfStudy", "status", "joinedAt"]
+    },
+    "CommunityUpdate": {
+      "title": "CommunityUpdate",
+      "description": "A campus announcement, event recap, or call for speakers.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 3, "maxLength": 140 },
+        "excerpt": { "type": "string", "minLength": 10, "maxLength": 300 },
+        "body": { "type": "string", "minLength": 10, "maxLength": 5000 },
+        "category": {
+          "type": "string",
+          "enum": ["Announcement", "Event Recap", "Call for Speakers", "Campus Notice", "Resource"]
+        },
+        "pinned": { "type": "boolean" },
+        "isPublished": { "type": "boolean" },
+        "authorId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "authorName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "authorRole": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "publishedAt": { "type": "string", "minLength": 10, "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "title",
+        "excerpt",
+        "body",
+        "category",
+        "pinned",
+        "isPublished",
+        "authorId",
+        "authorName",
+        "authorRole",
+        "publishedAt",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Organizer": {
+      "title": "Organizer",
+      "description": "MVGR GDG on Campus core team organizer profile.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "role": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "track": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "department": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "year": { "type": "string", "minLength": 2, "maxLength": 30 },
+        "bio": { "type": "string", "minLength": 5, "maxLength": 280 },
+        "linkedinUrl": { "type": "string", "maxLength": 200 },
+        "active": { "type": "boolean" },
+        "order": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "name",
+        "role",
+        "track",
+        "department",
+        "year",
+        "bio",
+        "linkedinUrl",
+        "active",
+        "order",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ChapterMember": {
+      "title": "ChapterMember",
+      "description": "Public campus member profile without PII.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "displayName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "department": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "yearOfStudy": {
+          "type": "string",
+          "enum": ["1st Year", "2nd Year", "3rd Year", "4th Year", "Faculty / Alumni"]
+        },
+        "interests": { "type": "array" },
+        "role": { "type": "string", "enum": ["member", "organizer"] },
+        "joinedAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "displayName", "department", "yearOfStudy", "interests", "role", "joinedAt", "updatedAt"]
+    },
+    "MemberPrivateInfo": {
+      "title": "MemberPrivateInfo",
+      "description": "Isolated PII document for member email and MVGR roll number.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "minLength": 3, "maxLength": 160 },
+        "rollNumber": { "type": "string", "minLength": 2, "maxLength": 30 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["email", "rollNumber", "updatedAt"]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Explicit organizer role record keyed by lowercase email.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "minLength": 3, "maxLength": 160 },
+        "role": { "type": "string", "enum": ["organizer"] },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["email", "role", "updatedAt"]
+    },
+    "CertificateTemplate": {
+      "title": "CertificateTemplate",
+      "description": "Organizer-uploaded certificate template image and dynamic field layout for an event.",
+      "type": "object",
+      "properties": {
+        "eventId": { "type": "string", "minLength": 3, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "templateImage": { "type": "string", "minLength": 5, "maxLength": 800000 },
+        "aspectWidth": { "type": "number" },
+        "aspectHeight": { "type": "number" },
+        "fields": { "type": "array" },
+        "updatedBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["eventId", "templateImage", "aspectWidth", "aspectHeight", "fields", "updatedBy", "updatedAt"]
+    },
+    "IssuedCertificate": {
+      "title": "IssuedCertificate",
+      "description": "Certificate issuance record for a confirmed student participant of an event.",
+      "type": "object",
+      "properties": {
+        "eventId": { "type": "string", "minLength": 3, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "certificateCode": { "type": "string", "minLength": 4, "maxLength": 40 },
+        "studentName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "department": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "yearOfStudy": {
+          "type": "string",
+          "enum": ["1st Year", "2nd Year", "3rd Year", "4th Year", "Faculty / Alumni"]
+        },
+        "eventTitle": { "type": "string", "minLength": 3, "maxLength": 120 },
+        "eventDate": { "type": "string", "minLength": 4, "maxLength": 40 },
+        "issuedBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "issuedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "eventId",
+        "userId",
+        "certificateCode",
+        "studentName",
+        "department",
+        "yearOfStudy",
+        "eventTitle",
+        "eventDate",
+        "issuedBy",
+        "issuedAt"
+      ]
+    },
+    "EventAttendance": {
+      "title": "EventAttendance",
+      "description": "Verified attendance record marked when an organizer scans a registered student's QR pass or confirms check-in.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "eventId": { "type": "string", "minLength": 3, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "department": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "yearOfStudy": {
+          "type": "string",
+          "enum": ["1st Year", "2nd Year", "3rd Year", "4th Year", "Faculty / Alumni"]
+        },
+        "checkInCode": { "type": "string", "minLength": 4, "maxLength": 64 },
+        "method": { "type": "string", "enum": ["qr-scan", "organizer"] },
+        "checkedInAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "eventId", "displayName", "department", "yearOfStudy", "checkInCode", "method", "checkedInAt"]
+    },
+    "EventFeedback": {
+      "title": "EventFeedback",
+      "description": "Post-event rating and comment submitted by a student who registered and attended a past event.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "eventId": { "type": "string", "minLength": 3, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "department": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "yearOfStudy": {
+          "type": "string",
+          "enum": ["1st Year", "2nd Year", "3rd Year", "4th Year", "Faculty / Alumni"]
+        },
+        "rating": { "type": "number" },
+        "comment": { "type": "string", "minLength": 5, "maxLength": 1000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "eventId", "displayName", "department", "yearOfStudy", "rating", "comment", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/events/{eventId}": {
+      "schema": { "$ref": "#/entities/CampusEvent" },
+      "description": "Campus events and workshops catalog."
+    },
+    "/events/{eventId}/rsvps/{rsvpUserId}": {
+      "schema": { "$ref": "#/entities/EventRsvp" },
+      "description": "Confirmed student RSVPs keyed by authenticated user UID."
+    },
+    "/events/{eventId}/waitlist/{waitlistUserId}": {
+      "schema": { "$ref": "#/entities/EventWaitlistEntry" },
+      "description": "FIFO waitlist queue for full campus events keyed by authenticated user UID."
+    },
+    "/events/{eventId}/certificates/{certUserId}": {
+      "schema": { "$ref": "#/entities/IssuedCertificate" },
+      "description": "Issued event certificates keyed by participant user UID."
+    },
+    "/events/{eventId}/attendance/{attendanceUserId}": {
+      "schema": { "$ref": "#/entities/EventAttendance" },
+      "description": "Verified student attendance check-in records keyed by participant user UID."
+    },
+    "/events/{eventId}/feedback/{feedbackUserId}": {
+      "schema": { "$ref": "#/entities/EventFeedback" },
+      "description": "Session ratings and comments submitted by registered attendees of past events."
+    },
+    "/certificateTemplates/{eventId}": {
+      "schema": { "$ref": "#/entities/CertificateTemplate" },
+      "description": "Custom certificate template background and field coordinates per event."
+    },
+    "/updates/{updateId}": {
+      "schema": { "$ref": "#/entities/CommunityUpdate" },
+      "description": "Campus notices, recaps, and speaker calls."
+    },
+    "/organizers/{organizerId}": {
+      "schema": { "$ref": "#/entities/Organizer" },
+      "description": "MVGR core organizing team directory."
+    },
+    "/members/{userId}": {
+      "schema": { "$ref": "#/entities/ChapterMember" },
+      "description": "Chapter member non-PII profile document."
+    },
+    "/members/{userId}/private/{docId}": {
+      "schema": { "$ref": "#/entities/MemberPrivateInfo" },
+      "description": "Split-collection PII storage isolated to owner and admin."
+    },
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Trusted organizer access control lookup."
+    }
+  }
+}

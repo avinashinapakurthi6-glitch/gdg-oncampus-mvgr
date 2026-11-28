@@ -1,0 +1,6 @@
+{
+  "name": "GDG on Campus MVGR",
+  "description": "Developer community platform for MVGR College of Engineering (Vizianagaram) to host campus tech events, manage RSVPs, and share community updates.",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

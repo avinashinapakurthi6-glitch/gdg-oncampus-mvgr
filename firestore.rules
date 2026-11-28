@@ -1,0 +1,551 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 0: Default-Deny Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Phase 3: Hardened Global Helpers
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidEmailId(id) {
+      return id is string && id.size() >= 3 && id.size() <= 160 && id.matches('^[a-z0-9._%+-]+@[a-z0-9.-]+\\.[a-z]{2,}$');
+    }
+
+    function isBootstrapAdmin() {
+      return isVerifiedUser() &&
+        request.auth.token.email is string &&
+        request.auth.token.email.lower() in [
+          'sivanandiniburle@gmail.com',
+          'avinashinapakurthi31@gmail.com',
+          'pontapallirohith@gmail.com',
+          'gurumaheshkandukuri@gmail.com',
+          'abhiramssk@gmail.com',
+          'manojronankiop@gmail.com',
+          'srinidhisadhanala@gmail.com',
+          'gudlajaswanth80@gmail.com',
+          'yukthivarma27@gmail.com'
+        ];
+    }
+
+    function isDbOrganizer() {
+      return isVerifiedUser() &&
+        request.auth.token.email is string &&
+        request.auth.token.email.lower() != 'avinashinapakurthi6@gmail.com' &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.token.email.lower())) &&
+        get(/databases/$(database)/documents/admins/$(request.auth.token.email.lower())).data.role == 'organizer';
+    }
+
+    function isAdmin() {
+      return isBootstrapAdmin() || isDbOrganizer();
+    }
+
+    function isValidEvent(data) {
+      return data.keys().hasAll([
+          'title', 'slug', 'summary', 'description', 'eventType', 'track',
+          'format', 'venue', 'startDate', 'endDate', 'capacity', 'rsvpCount',
+          'status', 'imageKey', 'speakerName', 'speakerRole', 'agenda',
+          'authorId', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'title', 'slug', 'summary', 'description', 'eventType', 'track',
+          'format', 'venue', 'startDate', 'endDate', 'capacity', 'rsvpCount',
+          'status', 'imageKey', 'speakerName', 'speakerRole', 'agenda',
+          'authorId', 'createdAt', 'updatedAt'
+        ]) &&
+        data.title is string && data.title.size() >= 3 && data.title.size() <= 120 &&
+        data.slug is string && data.slug.size() >= 3 && data.slug.size() <= 120 && data.slug.matches('^[a-z0-9-]+$') &&
+        data.summary is string && data.summary.size() >= 10 && data.summary.size() <= 280 &&
+        data.description is string && data.description.size() >= 10 && data.description.size() <= 4000 &&
+        data.eventType in ['Workshop', 'Study Jam', 'Hackathon', 'Tech Talk', 'Info Session'] &&
+        data.track in ['Cloud & DevOps', 'AI & ML', 'Android & Kotlin', 'Web & Firebase', 'Community'] &&
+        data.format in ['In-Person', 'Hybrid', 'Virtual'] &&
+        data.venue is string && data.venue.size() >= 2 && data.venue.size() <= 160 &&
+        data.startDate is string && data.startDate.size() >= 10 && data.startDate.size() <= 40 &&
+        data.endDate is string && data.endDate.size() >= 10 && data.endDate.size() <= 40 &&
+        data.capacity is int && data.capacity >= 1 && data.capacity <= 2000 &&
+        data.rsvpCount is int && data.rsvpCount >= 0 && data.rsvpCount <= data.capacity &&
+        data.status in ['upcoming', 'ongoing', 'past', 'cancelled'] &&
+        data.imageKey is string && data.imageKey.size() >= 2 && data.imageKey.size() <= 300 &&
+        data.speakerName is string && data.speakerName.size() >= 2 && data.speakerName.size() <= 100 &&
+        data.speakerRole is string && data.speakerRole.size() >= 2 && data.speakerRole.size() <= 120 &&
+        data.agenda is list && data.agenda.size() >= 1 && data.agenda.size() <= 10 &&
+        data.agenda[0] is string && data.agenda[0].size() >= 1 && data.agenda[0].size() <= 160 &&
+        data.authorId is string && data.authorId.size() >= 1 && data.authorId.size() <= 128 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidRsvp(data, eventId, rsvpUserId) {
+      return data.keys().hasAll(['userId', 'eventId', 'displayName', 'department', 'yearOfStudy', 'status', 'createdAt']) &&
+        data.keys().hasOnly(['userId', 'eventId', 'displayName', 'department', 'yearOfStudy', 'status', 'createdAt']) &&
+        data.userId is string && data.userId == rsvpUserId &&
+        data.eventId is string && data.eventId == eventId &&
+        data.displayName is string && data.displayName.size() >= 2 && data.displayName.size() <= 100 &&
+        data.department is string && data.department.size() >= 2 && data.department.size() <= 60 &&
+        data.yearOfStudy in ['1st Year', '2nd Year', '3rd Year', '4th Year', 'Faculty / Alumni'] &&
+        data.status == 'confirmed' &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidWaitlistEntry(data, eventId, waitlistUserId) {
+      return data.keys().hasAll(['userId', 'eventId', 'displayName', 'department', 'yearOfStudy', 'status', 'joinedAt']) &&
+        data.keys().hasOnly(['userId', 'eventId', 'displayName', 'department', 'yearOfStudy', 'status', 'joinedAt']) &&
+        data.userId is string && data.userId == waitlistUserId &&
+        data.eventId is string && data.eventId == eventId &&
+        data.displayName is string && data.displayName.size() >= 2 && data.displayName.size() <= 100 &&
+        data.department is string && data.department.size() >= 2 && data.department.size() <= 60 &&
+        data.yearOfStudy in ['1st Year', '2nd Year', '3rd Year', '4th Year', 'Faculty / Alumni'] &&
+        data.status == 'waiting' &&
+        data.joinedAt is timestamp;
+    }
+
+    function isValidUpdateDoc(data) {
+      return data.keys().hasAll([
+          'title', 'excerpt', 'body', 'category', 'pinned', 'isPublished',
+          'authorId', 'authorName', 'authorRole', 'publishedAt', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'title', 'excerpt', 'body', 'category', 'pinned', 'isPublished',
+          'authorId', 'authorName', 'authorRole', 'publishedAt', 'createdAt', 'updatedAt'
+        ]) &&
+        data.title is string && data.title.size() >= 3 && data.title.size() <= 140 &&
+        data.excerpt is string && data.excerpt.size() >= 10 && data.excerpt.size() <= 300 &&
+        data.body is string && data.body.size() >= 10 && data.body.size() <= 5000 &&
+        data.category in ['Announcement', 'Event Recap', 'Call for Speakers', 'Campus Notice', 'Resource'] &&
+        data.pinned is bool &&
+        data.isPublished is bool &&
+        data.authorId is string && data.authorId.size() >= 1 && data.authorId.size() <= 128 &&
+        data.authorName is string && data.authorName.size() >= 2 && data.authorName.size() <= 100 &&
+        data.authorRole is string && data.authorRole.size() >= 2 && data.authorRole.size() <= 100 &&
+        data.publishedAt is string && data.publishedAt.size() >= 10 && data.publishedAt.size() <= 40 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidOrganizer(data) {
+      return data.keys().hasAll([
+          'name', 'role', 'track', 'department', 'year', 'bio',
+          'linkedinUrl', 'active', 'order', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'name', 'role', 'track', 'department', 'year', 'bio',
+          'linkedinUrl', 'active', 'order', 'createdAt', 'updatedAt'
+        ]) &&
+        data.name is string && data.name.size() >= 2 && data.name.size() <= 100 &&
+        data.role is string && data.role.size() >= 2 && data.role.size() <= 100 &&
+        data.track is string && data.track.size() >= 2 && data.track.size() <= 60 &&
+        data.department is string && data.department.size() >= 2 && data.department.size() <= 60 &&
+        data.year is string && data.year.size() >= 2 && data.year.size() <= 30 &&
+        data.bio is string && data.bio.size() >= 5 && data.bio.size() <= 280 &&
+        data.linkedinUrl is string && data.linkedinUrl.size() <= 200 &&
+        data.active is bool &&
+        data.order is int && data.order >= 1 && data.order <= 100 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidMember(data, userId) {
+      return data.keys().hasAll([
+          'userId', 'displayName', 'department', 'yearOfStudy',
+          'interests', 'role', 'joinedAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'userId', 'displayName', 'department', 'yearOfStudy',
+          'interests', 'role', 'joinedAt', 'updatedAt'
+        ]) &&
+        data.userId is string && data.userId == userId &&
+        data.displayName is string && data.displayName.size() >= 2 && data.displayName.size() <= 100 &&
+        data.department is string && data.department.size() >= 2 && data.department.size() <= 60 &&
+        data.yearOfStudy in ['1st Year', '2nd Year', '3rd Year', '4th Year', 'Faculty / Alumni'] &&
+        data.interests is list && data.interests.size() >= 1 && data.interests.size() <= 5 &&
+        data.interests[0] is string && data.interests[0].size() >= 2 && data.interests[0].size() <= 40 &&
+        data.role in ['member', 'organizer'] &&
+        data.joinedAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidAdminRecord(data, emailId) {
+      return data.keys().hasAll(['email', 'role', 'updatedAt']) &&
+        data.keys().hasOnly(['email', 'role', 'updatedAt']) &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 160 &&
+        data.email.lower() == emailId &&
+        data.role == 'organizer' &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidMemberPrivate(data) {
+      return data.keys().hasAll(['email', 'rollNumber', 'updatedAt']) &&
+        data.keys().hasOnly(['email', 'rollNumber', 'updatedAt']) &&
+        data.email is string && data.email.size() <= 160 &&
+        data.rollNumber is string && data.rollNumber.size() >= 2 && data.rollNumber.size() <= 30 &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidCertificateTemplate(data, eventId) {
+      return data.keys().hasAll([
+          'eventId', 'templateImage', 'aspectWidth', 'aspectHeight',
+          'fields', 'updatedBy', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'eventId', 'templateImage', 'aspectWidth', 'aspectHeight',
+          'fields', 'updatedBy', 'updatedAt'
+        ]) &&
+        data.eventId is string && data.eventId == eventId &&
+        data.templateImage is string && data.templateImage.size() >= 5 && data.templateImage.size() <= 800000 &&
+        data.aspectWidth is number && data.aspectWidth >= 200 && data.aspectWidth <= 4000 &&
+        data.aspectHeight is number && data.aspectHeight >= 200 && data.aspectHeight <= 4000 &&
+        data.fields is list && data.fields.size() >= 1 && data.fields.size() <= 6 &&
+        data.fields[0] is map &&
+        data.fields[0].key is string && data.fields[0].key.size() >= 2 && data.fields[0].key.size() <= 40 &&
+        data.updatedBy is string && data.updatedBy.size() >= 1 && data.updatedBy.size() <= 128 &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidIssuedCertificate(data, eventId, certUserId) {
+      return data.keys().hasAll([
+          'eventId', 'userId', 'certificateCode', 'studentName', 'department',
+          'yearOfStudy', 'eventTitle', 'eventDate', 'issuedBy', 'issuedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'eventId', 'userId', 'certificateCode', 'studentName', 'department',
+          'yearOfStudy', 'eventTitle', 'eventDate', 'issuedBy', 'issuedAt'
+        ]) &&
+        data.eventId is string && data.eventId == eventId &&
+        data.userId is string && data.userId == certUserId &&
+        data.certificateCode is string && data.certificateCode.size() >= 4 && data.certificateCode.size() <= 40 &&
+        data.studentName is string && data.studentName.size() >= 2 && data.studentName.size() <= 100 &&
+        data.department is string && data.department.size() >= 2 && data.department.size() <= 60 &&
+        data.yearOfStudy in ['1st Year', '2nd Year', '3rd Year', '4th Year', 'Faculty / Alumni'] &&
+        data.eventTitle is string && data.eventTitle.size() >= 3 && data.eventTitle.size() <= 120 &&
+        data.eventDate is string && data.eventDate.size() >= 4 && data.eventDate.size() <= 40 &&
+        data.issuedBy is string && data.issuedBy.size() >= 1 && data.issuedBy.size() <= 128 &&
+        data.issuedAt is timestamp;
+    }
+
+    function isValidAttendance(data, eventId, attendanceUserId) {
+      return data.keys().hasAll([
+          'userId', 'eventId', 'displayName', 'department', 'yearOfStudy',
+          'checkInCode', 'method', 'checkedInAt'
+        ]) &&
+        data.keys().hasOnly([
+          'userId', 'eventId', 'displayName', 'department', 'yearOfStudy',
+          'checkInCode', 'method', 'checkedInAt'
+        ]) &&
+        data.userId is string && data.userId == attendanceUserId &&
+        data.eventId is string && data.eventId == eventId &&
+        data.displayName is string && data.displayName.size() >= 2 && data.displayName.size() <= 100 &&
+        data.department is string && data.department.size() >= 2 && data.department.size() <= 60 &&
+        data.yearOfStudy in ['1st Year', '2nd Year', '3rd Year', '4th Year', 'Faculty / Alumni'] &&
+        data.checkInCode is string && data.checkInCode.size() >= 4 && data.checkInCode.size() <= 64 &&
+        data.method in ['qr-scan', 'organizer'] &&
+        data.checkedInAt is timestamp;
+    }
+
+    function isValidFeedback(data, eventId, feedbackUserId) {
+      return data.keys().hasAll([
+          'userId', 'eventId', 'displayName', 'department', 'yearOfStudy',
+          'rating', 'comment', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'userId', 'eventId', 'displayName', 'department', 'yearOfStudy',
+          'rating', 'comment', 'createdAt', 'updatedAt'
+        ]) &&
+        data.userId is string && data.userId == feedbackUserId &&
+        data.eventId is string && data.eventId == eventId &&
+        data.displayName is string && data.displayName.size() >= 2 && data.displayName.size() <= 100 &&
+        data.department is string && data.department.size() >= 2 && data.department.size() <= 60 &&
+        data.yearOfStudy in ['1st Year', '2nd Year', '3rd Year', '4th Year', 'Faculty / Alumni'] &&
+        data.rating is int && data.rating >= 1 && data.rating <= 5 &&
+        data.comment is string && data.comment.size() >= 5 && data.comment.size() <= 1000 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // Events Collection
+    match /events/{eventId} {
+      allow get: if isValidId(eventId) && (existing().status in ['upcoming', 'ongoing', 'past'] || isAdmin());
+      allow list: if existing().status in ['upcoming', 'ongoing', 'past'] || isBootstrapAdmin();
+      allow create: if isValidId(eventId) && isAdmin() && isValidEvent(incoming()) &&
+        incoming().authorId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(eventId) && isVerifiedUser() && isValidEvent(incoming()) && (
+        // Tier 1: Admin full update (also allows correcting terminal states)
+        (isAdmin() &&
+          incoming().authorId == existing().authorId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time) ||
+        // Tier 2 Action: Student RSVP increment (blocked on terminal statuses)
+        (existing().status in ['upcoming', 'ongoing'] &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['rsvpCount', 'updatedAt']) &&
+          incoming().rsvpCount == existing().rsvpCount + 1 &&
+          incoming().rsvpCount <= existing().capacity &&
+          incoming().updatedAt == request.time &&
+          !exists(/databases/$(database)/documents/events/$(eventId)/rsvps/$(request.auth.uid)) &&
+          existsAfter(/databases/$(database)/documents/events/$(eventId)/rsvps/$(request.auth.uid))) ||
+        // Tier 2 Action: Student RSVP decrement (blocked on terminal statuses)
+        (existing().status in ['upcoming', 'ongoing'] &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['rsvpCount', 'updatedAt']) &&
+          incoming().rsvpCount == existing().rsvpCount - 1 &&
+          incoming().rsvpCount >= 0 &&
+          incoming().updatedAt == request.time &&
+          exists(/databases/$(database)/documents/events/$(eventId)/rsvps/$(request.auth.uid)) &&
+          !existsAfter(/databases/$(database)/documents/events/$(eventId)/rsvps/$(request.auth.uid)))
+      );
+      allow delete: if isValidId(eventId) && isAdmin();
+
+      // RSVPs Subcollection (Master Gate + Atomic Parent Sync)
+      match /rsvps/{rsvpUserId} {
+        allow get: if isValidId(eventId) && isValidId(rsvpUserId) && (
+          (isSignedIn() && request.auth.uid == rsvpUserId) || isAdmin()
+        );
+        allow list: if isValidId(eventId) && (
+          isBootstrapAdmin() || (isSignedIn() && existing().userId == request.auth.uid)
+        );
+        allow create: if isValidId(eventId) && isValidId(rsvpUserId) &&
+          isValidRsvp(incoming(), eventId, rsvpUserId) &&
+          incoming().createdAt == request.time &&
+          exists(/databases/$(database)/documents/events/$(eventId)) &&
+          get(/databases/$(database)/documents/events/$(eventId)).data.status in ['upcoming', 'ongoing'] && (
+            (isVerifiedUser() &&
+              request.auth.uid == rsvpUserId &&
+              get(/databases/$(database)/documents/events/$(eventId)).data.rsvpCount < get(/databases/$(database)/documents/events/$(eventId)).data.capacity &&
+              getAfter(/databases/$(database)/documents/events/$(eventId)).data.rsvpCount ==
+                get(/databases/$(database)/documents/events/$(eventId)).data.rsvpCount + 1) ||
+            (isAdmin() &&
+              exists(/databases/$(database)/documents/events/$(eventId)/waitlist/$(rsvpUserId)) &&
+              !existsAfter(/databases/$(database)/documents/events/$(eventId)/waitlist/$(rsvpUserId)) &&
+              getAfter(/databases/$(database)/documents/events/$(eventId)).data.rsvpCount <=
+                get(/databases/$(database)/documents/events/$(eventId)).data.capacity &&
+              getAfter(/databases/$(database)/documents/events/$(eventId)).data.rsvpCount >=
+                get(/databases/$(database)/documents/events/$(eventId)).data.rsvpCount)
+          );
+        allow update: if false;
+        allow delete: if isValidId(eventId) && isValidId(rsvpUserId) && (
+          isAdmin() ||
+          (isVerifiedUser() && request.auth.uid == rsvpUserId &&
+            exists(/databases/$(database)/documents/events/$(eventId)) &&
+            get(/databases/$(database)/documents/events/$(eventId)).data.status in ['upcoming', 'ongoing'] &&
+            getAfter(/databases/$(database)/documents/events/$(eventId)).data.rsvpCount ==
+              get(/databases/$(database)/documents/events/$(eventId)).data.rsvpCount - 1)
+        );
+      }
+
+      // Waitlist Subcollection (FIFO queue when event capacity is full)
+      match /waitlist/{waitlistUserId} {
+        allow get: if isValidId(eventId) && isValidId(waitlistUserId) && (
+          (isSignedIn() && request.auth.uid == waitlistUserId) || isAdmin()
+        );
+        allow list: if isValidId(eventId) && (
+          isBootstrapAdmin() || (isSignedIn() && existing().userId == request.auth.uid)
+        );
+        allow create: if isValidId(eventId) && isValidId(waitlistUserId) &&
+          isVerifiedUser() &&
+          request.auth.uid == waitlistUserId &&
+          isValidWaitlistEntry(incoming(), eventId, waitlistUserId) &&
+          incoming().joinedAt == request.time &&
+          exists(/databases/$(database)/documents/events/$(eventId)) &&
+          get(/databases/$(database)/documents/events/$(eventId)).data.status in ['upcoming', 'ongoing'] &&
+          get(/databases/$(database)/documents/events/$(eventId)).data.rsvpCount >= get(/databases/$(database)/documents/events/$(eventId)).data.capacity &&
+          !exists(/databases/$(database)/documents/events/$(eventId)/rsvps/$(request.auth.uid));
+        allow update: if false;
+        allow delete: if isValidId(eventId) && isValidId(waitlistUserId) && (
+          isAdmin() ||
+          (isVerifiedUser() && request.auth.uid == waitlistUserId)
+        );
+      }
+
+      // Issued Certificates Subcollection
+      match /certificates/{certUserId} {
+        allow get: if isValidId(eventId) && isValidId(certUserId) && (
+          (isSignedIn() && request.auth.uid == certUserId) || isAdmin()
+        );
+        allow list: if isValidId(eventId) && (
+          isBootstrapAdmin() || (isSignedIn() && existing().userId == request.auth.uid)
+        );
+        allow create, update: if isValidId(eventId) && isValidId(certUserId) &&
+          isAdmin() &&
+          isValidIssuedCertificate(incoming(), eventId, certUserId) &&
+          incoming().issuedBy == request.auth.uid &&
+          incoming().issuedAt == request.time &&
+          exists(/databases/$(database)/documents/events/$(eventId)) &&
+          exists(/databases/$(database)/documents/events/$(eventId)/rsvps/$(certUserId)) &&
+          exists(/databases/$(database)/documents/events/$(eventId)/attendance/$(certUserId));
+        allow delete: if isValidId(eventId) && isValidId(certUserId) && isAdmin();
+      }
+
+      // Attendance Subcollection (Marked by Organizer scanning Member QR Pass or manual check-in)
+      match /attendance/{attendanceUserId} {
+        allow get: if isValidId(eventId) && isValidId(attendanceUserId) && (
+          (isSignedIn() && request.auth.uid == attendanceUserId) || isAdmin()
+        );
+        allow list: if isValidId(eventId) && (
+          isBootstrapAdmin() || (isSignedIn() && existing().userId == request.auth.uid)
+        );
+        allow create: if isValidId(eventId) && isValidId(attendanceUserId) &&
+          isAdmin() &&
+          isValidAttendance(incoming(), eventId, attendanceUserId) &&
+          incoming().checkedInAt == request.time &&
+          exists(/databases/$(database)/documents/events/$(eventId)) &&
+          get(/databases/$(database)/documents/events/$(eventId)).data.status in ['upcoming', 'ongoing', 'past'] &&
+          exists(/databases/$(database)/documents/events/$(eventId)/rsvps/$(attendanceUserId));
+        allow update: if isValidId(eventId) && isValidId(attendanceUserId) &&
+          isAdmin() &&
+          isValidAttendance(incoming(), eventId, attendanceUserId) &&
+          incoming().userId == existing().userId &&
+          incoming().eventId == existing().eventId &&
+          incoming().checkedInAt == request.time &&
+          exists(/databases/$(database)/documents/events/$(eventId)) &&
+          get(/databases/$(database)/documents/events/$(eventId)).data.status in ['upcoming', 'ongoing', 'past'] &&
+          exists(/databases/$(database)/documents/events/$(eventId)/rsvps/$(attendanceUserId));
+        allow delete: if isValidId(eventId) && isValidId(attendanceUserId) && isAdmin();
+      }
+
+      // Post-Event Feedback Subcollection (Restricted to Registered Attendees of Past Events)
+      match /feedback/{feedbackUserId} {
+        allow get: if isValidId(eventId) && isValidId(feedbackUserId) && (
+          (isSignedIn() && request.auth.uid == feedbackUserId) || isAdmin()
+        );
+        allow list: if isValidId(eventId) && (
+          isBootstrapAdmin() || (isSignedIn() && existing().userId == request.auth.uid)
+        );
+        allow create: if isValidId(eventId) && isValidId(feedbackUserId) &&
+          isVerifiedUser() &&
+          request.auth.uid == feedbackUserId &&
+          isValidFeedback(incoming(), eventId, feedbackUserId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          exists(/databases/$(database)/documents/events/$(eventId)) &&
+          get(/databases/$(database)/documents/events/$(eventId)).data.status == 'past' &&
+          exists(/databases/$(database)/documents/events/$(eventId)/rsvps/$(request.auth.uid)) &&
+          exists(/databases/$(database)/documents/events/$(eventId)/attendance/$(request.auth.uid));
+        allow update: if isValidId(eventId) && isValidId(feedbackUserId) &&
+          isVerifiedUser() &&
+          request.auth.uid == feedbackUserId &&
+          isValidFeedback(incoming(), eventId, feedbackUserId) &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'rating', 'comment', 'displayName', 'department', 'yearOfStudy', 'updatedAt'
+          ]) &&
+          incoming().userId == existing().userId &&
+          incoming().eventId == existing().eventId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          exists(/databases/$(database)/documents/events/$(eventId)) &&
+          get(/databases/$(database)/documents/events/$(eventId)).data.status == 'past' &&
+          exists(/databases/$(database)/documents/events/$(eventId)/rsvps/$(request.auth.uid)) &&
+          exists(/databases/$(database)/documents/events/$(eventId)/attendance/$(request.auth.uid));
+        allow delete: if isValidId(eventId) && isValidId(feedbackUserId) && (
+          isAdmin() || (isVerifiedUser() && request.auth.uid == feedbackUserId)
+        );
+      }
+    }
+
+    // Certificate Templates Collection (1 per eventId)
+    match /certificateTemplates/{eventId} {
+      allow get: if isValidId(eventId);
+      allow list: if isBootstrapAdmin();
+      allow create, update: if isValidId(eventId) &&
+        isAdmin() &&
+        isValidCertificateTemplate(incoming(), eventId) &&
+        incoming().updatedBy == request.auth.uid &&
+        incoming().updatedAt == request.time &&
+        exists(/databases/$(database)/documents/events/$(eventId));
+      allow delete: if isValidId(eventId) && isAdmin();
+    }
+
+    // Community Updates Collection
+    match /updates/{updateId} {
+      allow get: if isValidId(updateId) && (existing().isPublished == true || isAdmin());
+      allow list: if existing().isPublished == true || isBootstrapAdmin();
+      allow create: if isValidId(updateId) && isAdmin() && isValidUpdateDoc(incoming()) &&
+        incoming().authorId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(updateId) && isAdmin() && isValidUpdateDoc(incoming()) &&
+        incoming().authorId == existing().authorId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time;
+      allow delete: if isValidId(updateId) && isAdmin();
+    }
+
+    // Organizers Directory
+    match /organizers/{organizerId} {
+      allow get: if isValidId(organizerId) && (existing().active == true || isAdmin());
+      allow list: if existing().active == true || isBootstrapAdmin();
+      allow create: if isValidId(organizerId) && isAdmin() && isValidOrganizer(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(organizerId) && isAdmin() && isValidOrganizer(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time;
+      allow delete: if isValidId(organizerId) && isAdmin();
+    }
+
+    // Chapter Members (Split PII Architecture)
+    match /members/{userId} {
+      allow get: if isValidId(userId) && ((isSignedIn() && request.auth.uid == userId) || isAdmin());
+      allow list: if isBootstrapAdmin();
+      allow create: if isValidId(userId) && isVerifiedUser() &&
+        request.auth.uid == userId &&
+        isValidMember(incoming(), userId) &&
+        (incoming().role == 'member' || (isAdmin() && incoming().role == 'organizer')) &&
+        incoming().joinedAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(userId) && isVerifiedUser() && isValidMember(incoming(), userId) && (
+        (request.auth.uid == userId &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'department', 'yearOfStudy', 'interests', 'updatedAt']) &&
+          incoming().userId == existing().userId &&
+          incoming().role == existing().role &&
+          incoming().joinedAt == existing().joinedAt &&
+          incoming().updatedAt == request.time) ||
+        (isAdmin() &&
+          incoming().userId == existing().userId &&
+          incoming().joinedAt == existing().joinedAt &&
+          incoming().updatedAt == request.time)
+      );
+      allow delete: if isValidId(userId) && isAdmin();
+
+      match /private/{docId} {
+        allow get: if isValidId(userId) && docId == 'info' && ((isSignedIn() && request.auth.uid == userId) || isAdmin());
+        allow list: if false;
+        allow create, update: if isValidId(userId) && docId == 'info' && isVerifiedUser() &&
+          (request.auth.uid == userId || isAdmin()) &&
+          isValidMemberPrivate(incoming()) &&
+          incoming().updatedAt == request.time;
+        allow delete: if isValidId(userId) && docId == 'info' && isAdmin();
+      }
+    }
+
+    // Trusted Organizer Role Lookup (Keyed by lowercase email)
+    match /admins/{adminId} {
+      allow get: if isValidEmailId(adminId) && isVerifiedUser() && (
+        request.auth.token.email.lower() == adminId || isAdmin()
+      );
+      allow list: if isBootstrapAdmin();
+      allow create, update: if isValidEmailId(adminId) && isAdmin() &&
+        isValidAdminRecord(incoming(), adminId) &&
+        incoming().updatedAt == request.time;
+      allow delete: if isValidEmailId(adminId) && isAdmin() && adminId != request.auth.token.email.lower();
+    }
+  }
+}
