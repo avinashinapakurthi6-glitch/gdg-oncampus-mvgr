@@ -338,3 +338,23 @@ export const LEARNING_TRACKS = [
     cadence: 'Bi-weekly code clinics · Central Library Hub',
   },
 ];
+
+export interface SocialLinkItem {
+  id: 'linkedin' | 'instagram';
+  label: string;
+  href: string;
+}
+
+export const GDG_SOCIAL_LINKS: SocialLinkItem[] = [
+  {
+    id: 'linkedin',
+    label: 'LinkedIn',
+    href: 'https://www.linkedin.com/groups/9501012/',
+  },
+  {
+    id: 'instagram',
+    label: 'Instagram',
+    href: 'https://www.instagram.com/gdgoncampus_mvgr/',
+  },
+];
+

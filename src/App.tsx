@@ -4,6 +4,7 @@ import { ArrowRight, Calendar, ExternalLink, MapPin, Plus, Search } from 'lucide
 import { GdgWordmarkLogo, MvgrLogo } from './components/BrandLogos';
 import { CertificatePreviewModal } from './components/CertificatePreviewModal';
 import { EventDetailModal } from './components/EventDetailModal';
+import { GdgSocialLinks } from './components/GdgSocialLinks';
 import { MediaImage } from './components/MediaImage';
 import { MemberOnboardingModal } from './components/MemberOnboardingModal';
 import { Navbar } from './components/Navbar';
@@ -143,6 +144,25 @@ export default function App() {
       unsubOrganizers();
     };
   }, [authReady, isBootstrapAdmin]);
+
+  useEffect(() => {
+    const canonicalUrl = `${window.location.origin}${window.location.pathname}`;
+    let canonicalLink = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+    if (!canonicalLink) {
+      canonicalLink = document.createElement('link');
+      canonicalLink.setAttribute('rel', 'canonical');
+      document.head.appendChild(canonicalLink);
+    }
+    canonicalLink.setAttribute('href', canonicalUrl);
+
+    let ogUrlMeta = document.querySelector<HTMLMetaElement>('meta[property="og:url"]');
+    if (!ogUrlMeta) {
+      ogUrlMeta = document.createElement('meta');
+      ogUrlMeta.setAttribute('property', 'og:url');
+      document.head.appendChild(ogUrlMeta);
+    }
+    ogUrlMeta.setAttribute('content', canonicalUrl);
+  }, []);
 
   const refreshUserState = useCallback(
     async (currentUser: User | null, currentEvents: CampusEvent[]) => {
@@ -1037,6 +1057,7 @@ export default function App() {
                     Weekly meetups every Saturday afternoon
                   </span>
                 </div>
+                <GdgSocialLinks variant="card" />
               </div>
             </div>
 
@@ -1083,19 +1104,22 @@ export default function App() {
               </p>
             </div>
           </div>
-          <div className="flex flex-wrap items-center gap-6">
-            <a href="#events" className="hover:text-slate-900">
-              Events
-            </a>
-            <a href="#updates" className="hover:text-slate-900">
-              Updates
-            </a>
-            <a href="#tracks" className="hover:text-slate-900">
-              Tracks
-            </a>
-            <a href="#organizers" className="hover:text-slate-900">
-              Organizers
-            </a>
+          <div className="flex flex-col sm:items-end gap-3">
+            <div className="flex flex-wrap items-center gap-6">
+              <a href="#events" className="hover:text-slate-900">
+                Events
+              </a>
+              <a href="#updates" className="hover:text-slate-900">
+                Updates
+              </a>
+              <a href="#tracks" className="hover:text-slate-900">
+                Tracks
+              </a>
+              <a href="#organizers" className="hover:text-slate-900">
+                Organizers
+              </a>
+            </div>
+            <GdgSocialLinks variant="footer" />
           </div>
         </div>
       </footer>
