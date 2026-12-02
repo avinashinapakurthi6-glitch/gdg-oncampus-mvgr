@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Award, Calendar, CheckCircle2, Clock, MapPin, Star, Users, X } from 'lucide-react';
+import { Award, Calendar, CheckCircle2, Clock, Download, MapPin, Star, Users, X } from 'lucide-react';
 import type { User } from 'firebase/auth';
 import { resolveEventImage } from '../data/starterChapterData';
 import { formatEventDate, formatEventTimeRange } from '../lib/formatters';
@@ -671,17 +671,17 @@ export function EventDetailModal({
             )}
 
             {user && issuedCertificate && existingAttendance && (
-              <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-3">
+              <div className="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 space-y-3">
                 <div className="flex items-start justify-between gap-3">
-                  <div className="space-y-1">
+                  <div className="space-y-1 min-w-0">
                     <div className="flex items-center gap-1.5 text-xs font-semibold text-emerald-700">
-                      <Award className="w-4 h-4" />
+                      <Award className="w-4 h-4 shrink-0" />
                       <span>Event Certificate Issued</span>
                     </div>
-                    <p className="text-sm font-semibold text-slate-900">
+                    <p className="text-sm font-semibold text-slate-900 truncate">
                       {issuedCertificate.studentName}
                     </p>
-                    <p className="text-xs font-mono text-slate-500 tabular-nums">
+                    <p className="text-xs font-mono text-slate-500 tabular-nums truncate">
                       ID: {issuedCertificate.certificateCode}
                     </p>
                   </div>
@@ -689,9 +689,10 @@ export function EventDetailModal({
                 <button
                   type="button"
                   onClick={() => onViewCertificate(issuedCertificate)}
-                  className="w-full py-2.5 px-4 text-xs font-semibold text-white bg-[#1A73E8] rounded-lg hover:bg-[#1557B0] transition-colors cursor-pointer"
+                  className="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 min-h-[44px] sm:min-h-0 text-xs font-semibold text-white bg-[#1A73E8] rounded-lg hover:bg-[#1557B0] transition-colors whitespace-nowrap cursor-pointer"
                 >
-                  Preview &amp; Download Certificate
+                  <Download className="w-4 h-4 sm:w-3.5 sm:h-3.5 shrink-0" />
+                  <span>Preview &amp; Download Certificate</span>
                 </button>
               </div>
             )}
