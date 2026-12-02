@@ -174,6 +174,11 @@ export async function fetchLiveUpdates(isBootstrapAdmin: boolean): Promise<Commu
   }
 }
 
+export function normalizePositionTitle(role: string): string {
+  const cleaned = role.replace(/\s+#?\d+$/, '').trim();
+  return cleaned.length >= 2 ? cleaned : role.trim();
+}
+
 export function subscribeOrganizers(
   onData: (organizers: Organizer[]) => void,
   isAdmin: boolean
@@ -190,7 +195,7 @@ export function subscribeOrganizers(
           return {
             id: d.id,
             name: String(data.name ?? ''),
-            role: String(data.role ?? ''),
+            role: normalizePositionTitle(String(data.role ?? '')),
             track: String(data.track ?? ''),
             department: String(data.department ?? ''),
             year: String(data.year ?? ''),
@@ -651,6 +656,32 @@ export async function syncOrganizerEmailsToDb(): Promise<void> {
   }
 }
 
+export async function syncOrganizerRolesInDb(): Promise<void> {
+  const path = 'organizers';
+  try {
+    const snap = await getDocs(collection(db, 'organizers'));
+    if (snap.empty) return;
+    const batch = writeBatch(db);
+    let hasUpdates = false;
+    snap.docs.forEach((d) => {
+      const currentRole = String(d.data().role ?? '');
+      const normalized = normalizePositionTitle(currentRole);
+      if (currentRole && normalized !== currentRole && normalized.length >= 2) {
+        batch.update(doc(db, 'organizers', d.id), {
+          role: normalized,
+          updatedAt: serverTimestamp(),
+        });
+        hasUpdates = true;
+      }
+    });
+    if (hasUpdates) {
+      await batch.commit();
+    }
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, path);
+  }
+}
+
 export async function ensureOrganizerMemberRole(userId: string): Promise<void> {
   const path = `members/${userId}`;
   try {
@@ -795,7 +826,7 @@ export async function createOrUpdateOrganizer(
 
   const basePayload = {
     name: clampString(input.name, 100),
-    role: clampString(input.role, 100),
+    role: clampString(normalizePositionTitle(input.role), 100),
     track: clampString(input.track, 60),
     department: clampString(input.department, 60),
     year: clampString(input.year, 30),

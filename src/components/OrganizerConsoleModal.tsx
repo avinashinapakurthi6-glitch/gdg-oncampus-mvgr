@@ -88,7 +88,7 @@ export function OrganizerConsoleModal({
   const [upCategory, setUpCategory] = useState<UpdateCategory>('Announcement');
   const [upPinned, setUpPinned] = useState(false);
   const [upAuthorName, setUpAuthorName] = useState('I Avinash');
-  const [upAuthorRole, setUpAuthorRole] = useState('Technical Lead 1 · MVGR');
+  const [upAuthorRole, setUpAuthorRole] = useState('Technical Lead · MVGR');
 
   const resetEventForm = () => {
     setEditingEventId(undefined);
@@ -529,7 +529,7 @@ export function OrganizerConsoleModal({
                       maxLength={120}
                       value={evSpeakerRole}
                       onChange={(e) => setEvSpeakerRole(e.target.value)}
-                      placeholder="e.g. Technical Lead 1 · MVGR"
+                      placeholder="e.g. Technical Lead · MVGR"
                       className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
                     />
                   </div>

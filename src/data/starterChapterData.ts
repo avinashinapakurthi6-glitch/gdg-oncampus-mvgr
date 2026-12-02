@@ -49,7 +49,7 @@ export const STARTER_EVENTS: Omit<CampusEvent, 'authorId'>[] = [
     status: 'upcoming',
     imageKey: 'cloud',
     speakerName: 'I Avinash',
-    speakerRole: 'Technical Lead 1 · GDG on Campus MVGR',
+    speakerRole: 'Technical Lead · GDG on Campus MVGR',
     agenda: [
       '14:00 · Check-in & Cloud Shell environment setup',
       '14:25 · Containerizing Node.js & Python services cleanly',
@@ -105,7 +105,7 @@ export const STARTER_EVENTS: Omit<CampusEvent, 'authorId'>[] = [
     status: 'upcoming',
     imageKey: 'android',
     speakerName: 'Pontapalli Rohith',
-    speakerRole: 'Technical Lead 2 · GDG on Campus MVGR',
+    speakerRole: 'Technical Lead · GDG on Campus MVGR',
     agenda: [
       '10:00 · Kotlin coroutines & state hoisting essentials',
       '10:45 · Building adaptive Material 3 list-detail screens',
@@ -205,7 +205,7 @@ export const STARTER_ORGANIZERS: Organizer[] = [
   {
     id: 'org-i-avinash',
     name: 'I Avinash',
-    role: 'Technical Lead 1',
+    role: 'Technical Lead',
     track: 'Cloud & Web Engineering',
     department: 'MVGR On Campus',
     year: '2026–27',
@@ -218,7 +218,7 @@ export const STARTER_ORGANIZERS: Organizer[] = [
   {
     id: 'org-pontapalli-rohith',
     name: 'Pontapalli Rohith',
-    role: 'Technical Lead 2',
+    role: 'Technical Lead',
     track: 'Android & Systems',
     department: 'MVGR On Campus',
     year: '2026–27',
@@ -283,7 +283,7 @@ export const STARTER_ORGANIZERS: Organizer[] = [
   {
     id: 'org-g-jaswanth',
     name: 'G.Jaswanth',
-    role: 'Treasurer 1',
+    role: 'Treasurer',
     track: 'Finance & Sponsorships',
     department: 'MVGR On Campus',
     year: '2026–27',
@@ -296,7 +296,7 @@ export const STARTER_ORGANIZERS: Organizer[] = [
   {
     id: 'org-k-yukthi-sri-varma',
     name: 'K.Yukthi Sri Varma',
-    role: 'Treasurer 2',
+    role: 'Treasurer',
     track: 'Finance & Documentation',
     department: 'MVGR On Campus',
     year: '2026–27',

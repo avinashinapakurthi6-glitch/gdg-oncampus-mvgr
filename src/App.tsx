@@ -42,6 +42,7 @@ import {
   subscribeUpdates,
   subscribeUserEventStates,
   syncOrganizerEmailsToDb,
+  syncOrganizerRolesInDb,
 } from './services/communityService';
 import {
   TECH_TRACKS,
@@ -215,6 +216,7 @@ export default function App() {
         if (isAllowedList || hasDbRole) {
           await Promise.all([
             syncOrganizerEmailsToDb(),
+            syncOrganizerRolesInDb(),
             ensureOrganizerMemberRole(user.uid),
           ]);
         }
