@@ -1,6 +1,7 @@
 import {
   collection,
   deleteDoc,
+  deleteField,
   doc,
   getDoc,
   getDocs,
@@ -657,28 +658,83 @@ export async function syncOrganizerEmailsToDb(): Promise<void> {
 }
 
 export async function syncOrganizerRolesInDb(): Promise<void> {
-  const path = 'organizers';
   try {
     const snap = await getDocs(collection(db, 'organizers'));
     if (snap.empty) return;
     const batch = writeBatch(db);
     let hasUpdates = false;
     snap.docs.forEach((d) => {
-      const currentRole = String(d.data().role ?? '');
-      const normalized = normalizePositionTitle(currentRole);
-      if (currentRole && normalized !== currentRole && normalized.length >= 2) {
-        batch.update(doc(db, 'organizers', d.id), {
-          role: normalized,
-          updatedAt: serverTimestamp(),
-        });
-        hasUpdates = true;
+      if (!/^[a-zA-Z0-9_-]{1,128}$/.test(d.id)) return;
+      const data = d.data();
+      const createdAt = data.createdAt;
+      if (!createdAt || typeof createdAt !== 'object' || typeof createdAt.toMillis !== 'function') {
+        return;
       }
+      const currentRole = String(data.role ?? '');
+      const normalizedRole = normalizePositionTitle(currentRole);
+      const hasLegacyFields = 'githubUrl' in data || Object.keys(data).some(
+        (key) =>
+          ![
+            'name',
+            'role',
+            'track',
+            'department',
+            'year',
+            'bio',
+            'linkedinUrl',
+            'active',
+            'order',
+            'createdAt',
+            'updatedAt',
+          ].includes(key)
+      );
+      if (!hasLegacyFields && (!currentRole || normalizedRole === currentRole)) {
+        return;
+      }
+
+      const name = clampString(String(data.name ?? 'Organizer'), 100);
+      const role = clampString(normalizedRole.length >= 2 ? normalizedRole : 'Organizer', 100);
+      const track = clampString(String(data.track ?? 'Community'), 60);
+      const department = clampString(String(data.department ?? 'MVGR On Campus'), 60);
+      const year = clampString(String(data.year ?? '2026–27'), 30);
+      const bioRaw = String(data.bio ?? 'GDG on Campus MVGR organizer.');
+      const bio = clampString(bioRaw.length >= 5 ? bioRaw : 'GDG on Campus MVGR organizer.', 280);
+      const linkedinUrl = clampString(String(data.linkedinUrl ?? ''), 200);
+      const orderNum = Number(data.order ?? 1);
+      const order = Number.isFinite(orderNum)
+        ? Math.max(1, Math.min(100, Math.round(orderNum)))
+        : 1;
+
+      if (
+        name.length < 2 ||
+        role.length < 2 ||
+        track.length < 2 ||
+        department.length < 2 ||
+        year.length < 2
+      ) {
+        return;
+      }
+
+      batch.set(doc(db, 'organizers', d.id), {
+        name,
+        role,
+        track,
+        department,
+        year,
+        bio,
+        linkedinUrl,
+        active: Boolean(data.active),
+        order,
+        createdAt,
+        updatedAt: serverTimestamp(),
+      });
+      hasUpdates = true;
     });
     if (hasUpdates) {
       await batch.commit();
     }
   } catch (error) {
-    handleFirestoreError(error, OperationType.WRITE, path);
+    console.warn('Skipped organizer directory cleanup:', error);
   }
 }
 
@@ -719,6 +775,17 @@ export async function createOrUpdateEvent(
     cleanAgenda.push('Session overview & live Q&A');
   }
 
+  const rawImage = (input.imageKey || '').trim();
+  if (rawImage.length > BLUEPRINT_LIMITS.event.imageMaxLength) {
+    throw new Error('Event cover image exceeds maximum size. Please choose a smaller image.');
+  }
+  const normalizedImageKey =
+    rawImage.startsWith('data:image/') ||
+    rawImage.startsWith('https://') ||
+    rawImage.startsWith('http://')
+      ? rawImage
+      : 'none';
+
   const basePayload = {
     title: clampString(input.title, BLUEPRINT_LIMITS.event.titleMax),
     slug,
@@ -732,7 +799,7 @@ export async function createOrUpdateEvent(
     endDate: clampString(input.endDate, 40),
     capacity: Math.max(1, Math.min(2000, Math.round(input.capacity))),
     status: input.status,
-    imageKey: clampString(input.imageKey || 'summit', 300),
+    imageKey: normalizedImageKey,
     speakerName: clampString(input.speakerName, BLUEPRINT_LIMITS.event.speakerNameMax),
     speakerRole: clampString(input.speakerRole, BLUEPRINT_LIMITS.event.speakerRoleMax),
     agenda: cleanAgenda,
@@ -840,6 +907,7 @@ export async function createOrUpdateOrganizer(
     if (input.id) {
       await updateDoc(doc(db, 'organizers', orgId), {
         ...basePayload,
+        githubUrl: deleteField(),
         updatedAt: serverTimestamp(),
       });
     } else {

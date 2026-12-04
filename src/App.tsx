@@ -540,12 +540,12 @@ export default function App() {
                 )}
               </div>
 
-              <div className="lg:col-span-6">
-                <div className="h-full min-h-[280px] lg:min-h-[420px] rounded-2xl overflow-hidden border border-slate-200 bg-slate-100">
+              <div className="lg:col-span-6 flex items-center">
+                <div className="w-full aspect-[4032/2120] rounded-2xl overflow-hidden border border-slate-200 bg-slate-100">
                   <MediaImage
-                    src="/src/assets/images/hero_mvgr_campus_summit_1795429612940.jpg"
-                    alt="MVGR On Campus student developers collaborating at a coding workshop"
-                    className="w-full h-full object-cover"
+                    src="/assets/aistudio/IMG_4347_05e90538.jpg"
+                    alt="GDG on Campus MVGR organizers, faculty mentors, and student chapter members"
+                    className="w-full h-full object-cover object-center"
                   />
                 </div>
               </div>
@@ -736,23 +736,26 @@ export default function App() {
                 const userRsvp = userRsvps[ev.id];
                 const userWaitlist = userWaitlists[ev.id];
                 const isFull = ev.rsvpCount >= ev.capacity;
+                const eventCoverSrc = resolveEventImage(ev.imageKey);
 
                 return (
                   <article
                     key={ev.id}
                     className="group bg-white border border-slate-200 rounded-xl overflow-hidden flex flex-col hover:border-slate-300 transition-colors"
                   >
-                    <button
-                      type="button"
-                      onClick={() => setActiveEventId(ev.id)}
-                      className="aspect-[4/3] w-full overflow-hidden bg-slate-100 border-b border-slate-200 block text-left cursor-pointer"
-                    >
-                      <MediaImage
-                        src={resolveEventImage(ev.imageKey)}
-                        alt={ev.title}
-                        className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-200"
-                      />
-                    </button>
+                    {eventCoverSrc && (
+                      <button
+                        type="button"
+                        onClick={() => setActiveEventId(ev.id)}
+                        className="aspect-[16/9] w-full overflow-hidden bg-slate-100 border-b border-slate-200 block text-left cursor-pointer"
+                      >
+                        <MediaImage
+                          src={eventCoverSrc}
+                          alt={ev.title}
+                          className="w-full h-full object-cover object-center group-hover:scale-[1.02] transition-transform duration-200"
+                        />
+                      </button>
+                    )}
 
                     <div className="p-5 flex-1 flex flex-col justify-between space-y-4">
                       <div className="space-y-3">

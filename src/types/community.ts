@@ -32,6 +32,7 @@ export const BLUEPRINT_LIMITS = {
     speakerRoleMax: 120,
     agendaMaxItems: 10,
     agendaItemMaxLen: 160,
+    imageMaxLength: 750000,
   },
   update: {
     titleMin: 3,

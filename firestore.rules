@@ -85,7 +85,7 @@ service cloud.firestore {
         data.capacity is int && data.capacity >= 1 && data.capacity <= 2000 &&
         data.rsvpCount is int && data.rsvpCount >= 0 && data.rsvpCount <= data.capacity &&
         data.status in ['upcoming', 'ongoing', 'past', 'cancelled'] &&
-        data.imageKey is string && data.imageKey.size() >= 2 && data.imageKey.size() <= 300 &&
+        data.imageKey is string && data.imageKey.size() >= 2 && data.imageKey.size() <= 800000 &&
         data.speakerName is string && data.speakerName.size() >= 2 && data.speakerName.size() <= 100 &&
         data.speakerRole is string && data.speakerRole.size() >= 2 && data.speakerRole.size() <= 120 &&
         data.agenda is list && data.agenda.size() >= 1 && data.agenda.size() <= 10 &&

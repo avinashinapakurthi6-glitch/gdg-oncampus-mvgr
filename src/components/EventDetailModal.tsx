@@ -339,14 +339,16 @@ export function EventDetailModal({
           </div>
         </div>
 
-        {/* Cover */}
-        <div className="aspect-[16/7] w-full overflow-hidden bg-slate-100 border-b border-slate-200">
-          <MediaImage
-            src={resolveEventImage(event.imageKey)}
-            alt={event.title}
-            className="w-full h-full object-cover"
-          />
-        </div>
+        {/* Cover (shown only if event includes an uploaded or linked image) */}
+        {resolveEventImage(event.imageKey) && (
+          <div className="aspect-[16/7] w-full overflow-hidden bg-slate-100 border-b border-slate-200">
+            <MediaImage
+              src={resolveEventImage(event.imageKey)}
+              alt={event.title}
+              className="w-full h-full object-cover object-center"
+            />
+          </div>
+        )}
 
         {/* Main body */}
         <div className="p-6 sm:p-8 grid grid-cols-1 lg:grid-cols-12 gap-8">

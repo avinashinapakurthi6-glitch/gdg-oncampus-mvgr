@@ -88,6 +88,54 @@ export async function compressTemplateImageFile(
   }
 }
 
+export async function compressEventCoverImageFile(file: File): Promise<string> {
+  const allowedTypes = ['image/png', 'image/jpeg', 'image/webp'];
+  if (!allowedTypes.includes(file.type)) {
+    throw new Error('Please upload a PNG, JPG, or WebP image.');
+  }
+
+  const objectUrl = URL.createObjectURL(file);
+  try {
+    const img = await loadImageElement(objectUrl);
+    const naturalW = img.naturalWidth || 1200;
+    const naturalH = img.naturalHeight || 675;
+
+    if (naturalW < 100 || naturalH < 100) {
+      throw new Error('Event image must be at least 100 x 100 pixels.');
+    }
+
+    const maxW = 1280;
+    const maxH = 800;
+    const scale = Math.min(1, maxW / naturalW, maxH / naturalH);
+    const targetW = Math.max(100, Math.round(naturalW * scale));
+    const targetH = Math.max(100, Math.round(naturalH * scale));
+
+    const canvas = document.createElement('canvas');
+    canvas.width = targetW;
+    canvas.height = targetH;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) {
+      throw new Error('Browser canvas rendering is unavailable.');
+    }
+
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(0, 0, targetW, targetH);
+    ctx.drawImage(img, 0, 0, targetW, targetH);
+
+    const qualities = [0.88, 0.8, 0.72, 0.62, 0.52];
+    for (const q of qualities) {
+      const jpgUrl = canvas.toDataURL('image/jpeg', q);
+      if (jpgUrl.length <= 720000) {
+        return jpgUrl;
+      }
+    }
+
+    throw new Error('Event image is too large even after compression. Please use an image under 3 MB.');
+  } finally {
+    URL.revokeObjectURL(objectUrl);
+  }
+}
+
 export function drawPresetMvgrBackdrop(
   ctx: CanvasRenderingContext2D,
   width: number,

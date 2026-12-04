@@ -24,7 +24,7 @@
         "capacity": { "type": "number" },
         "rsvpCount": { "type": "number" },
         "status": { "type": "string", "enum": ["upcoming", "ongoing", "past", "cancelled"] },
-        "imageKey": { "type": "string", "minLength": 2, "maxLength": 300 },
+        "imageKey": { "type": "string", "minLength": 2, "maxLength": 800000 },
         "speakerName": { "type": "string", "minLength": 2, "maxLength": 100 },
         "speakerRole": { "type": "string", "minLength": 2, "maxLength": 120 },
         "agenda": { "type": "array" },

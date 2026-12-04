@@ -1,32 +1,22 @@
 import type { CampusEvent, CommunityUpdate, Organizer } from '../types/community';
 
 export const IMAGE_PRESETS: Record<string, { label: string; src: string }> = {
-  summit: {
-    label: 'Campus Auditorium & Dev Summit',
-    src: '/src/assets/images/hero_mvgr_campus_summit_1795429612940.jpg',
-  },
-  cloud: {
-    label: 'Cloud & Kubernetes Workshop',
-    src: '/src/assets/images/event_cloud_study_jam_1795429613986.jpg',
-  },
-  android: {
-    label: 'Android & Compose Lab',
-    src: '/src/assets/images/event_android_compose_lab_1795429614065.jpg',
-  },
-  genai: {
-    label: 'GenAI & Hackathon Collaboration',
-    src: '/src/assets/images/event_genai_hackathon_1795429612650.jpg',
+  none: {
+    label: 'No Image',
+    src: '',
   },
 };
 
 export function resolveEventImage(imageKey: string): string {
-  if (imageKey && IMAGE_PRESETS[imageKey]) {
-    return IMAGE_PRESETS[imageKey].src;
+  const value = (imageKey || '').trim();
+  if (
+    value.startsWith('data:image/') ||
+    value.startsWith('https://') ||
+    value.startsWith('http://')
+  ) {
+    return value;
   }
-  if (imageKey && imageKey.startsWith('/src/assets/')) {
-    return imageKey;
-  }
-  return IMAGE_PRESETS.summit.src;
+  return '';
 }
 
 export const STARTER_EVENTS: Omit<CampusEvent, 'authorId'>[] = [
@@ -47,7 +37,7 @@ export const STARTER_EVENTS: Omit<CampusEvent, 'authorId'>[] = [
     capacity: 120,
     rsvpCount: 0,
     status: 'upcoming',
-    imageKey: 'cloud',
+    imageKey: 'none',
     speakerName: 'I Avinash',
     speakerRole: 'Technical Lead · GDG on Campus MVGR',
     agenda: [
@@ -75,7 +65,7 @@ export const STARTER_EVENTS: Omit<CampusEvent, 'authorId'>[] = [
     capacity: 200,
     rsvpCount: 0,
     status: 'upcoming',
-    imageKey: 'genai',
+    imageKey: 'none',
     speakerName: 'B.Siva Nandini & Core Team',
     speakerRole: 'Chapter Lead · GDG on Campus MVGR',
     agenda: [
@@ -103,7 +93,7 @@ export const STARTER_EVENTS: Omit<CampusEvent, 'authorId'>[] = [
     capacity: 90,
     rsvpCount: 0,
     status: 'upcoming',
-    imageKey: 'android',
+    imageKey: 'none',
     speakerName: 'Pontapalli Rohith',
     speakerRole: 'Technical Lead · GDG on Campus MVGR',
     agenda: [
@@ -131,7 +121,7 @@ export const STARTER_EVENTS: Omit<CampusEvent, 'authorId'>[] = [
     capacity: 260,
     rsvpCount: 242,
     status: 'past',
-    imageKey: 'summit',
+    imageKey: 'none',
     speakerName: 'B.Siva Nandini & I Avinash',
     speakerRole: 'Chapter Lead & Technical Lead · MVGR',
     agenda: [
