@@ -950,41 +950,37 @@ export default function App() {
             </p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-12 gap-5">
-            {LEARNING_TRACKS.map((track, index) => {
-              const spanClass =
-                index === 0 || index === 3 ? 'md:col-span-7' : 'md:col-span-5';
-              return (
-                <div
-                  key={track.name}
-                  className={`${spanClass} bg-white border border-slate-200 rounded-xl p-6 flex flex-col justify-between space-y-5`}
-                >
-                  <div className="space-y-2.5">
-                    <div className="flex items-center justify-between gap-4">
-                      <h3 className="text-lg font-bold text-slate-900">
-                        {track.index}. {track.name}
-                      </h3>
-                      <span className="text-xs text-slate-500">Lead: {track.lead}</span>
-                    </div>
-                    <p className="text-sm text-slate-600 leading-relaxed">{track.focus}</p>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+            {LEARNING_TRACKS.map((track) => (
+              <div
+                key={track.name}
+                className="bg-white border border-slate-200 rounded-xl p-6 flex flex-col justify-between space-y-5"
+              >
+                <div className="space-y-2.5">
+                  <div className="flex items-center justify-between gap-4">
+                    <h3 className="text-lg font-bold text-slate-900">
+                      {track.index}. {track.name}
+                    </h3>
+                    <span className="text-xs text-slate-500">Lead: {track.lead}</span>
                   </div>
-                  <div className="pt-4 border-t border-slate-100 flex items-center justify-between gap-4 text-xs text-slate-500">
-                    <span>{track.cadence}</span>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setSelectedTrack(track.name);
-                        setEventTab('all');
-                        document.getElementById('events')?.scrollIntoView({ behavior: 'smooth' });
-                      }}
-                      className="font-semibold text-[#1A73E8] hover:underline whitespace-nowrap shrink-0 cursor-pointer"
-                    >
-                      Filter Events
-                    </button>
-                  </div>
+                  <p className="text-sm text-slate-600 leading-relaxed">{track.focus}</p>
                 </div>
-              );
-            })}
+                <div className="pt-4 border-t border-slate-100 flex items-center justify-between gap-4 text-xs text-slate-500">
+                  <span>{track.cadence}</span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedTrack(track.name);
+                      setEventTab('all');
+                      document.getElementById('events')?.scrollIntoView({ behavior: 'smooth' });
+                    }}
+                    className="font-semibold text-[#1A73E8] hover:underline whitespace-nowrap shrink-0 cursor-pointer"
+                  >
+                    Filter Events
+                  </button>
+                </div>
+              </div>
+            ))}
           </div>
         </section>
 
@@ -993,7 +989,7 @@ export default function App() {
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="space-y-2 mb-8">
               <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">
-                MVGR Core Organizing Team
+                Organizing Team
               </h2>
               <p className="text-sm sm:text-base text-slate-600 max-w-2xl">
                 Student leads and track mentors keeping workshops, speaker mentorship, and campus hackathons running smoothly.
@@ -1105,7 +1101,7 @@ export default function App() {
                 GDG on Campus — MVGR College of Engineering (A)
               </p>
               <p>
-                Independent student developer community chapter · Vizianagaram, India
+                Student developer community chapter · Vizianagaram, India
               </p>
             </div>
           </div>
